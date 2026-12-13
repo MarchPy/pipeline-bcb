@@ -19,26 +19,38 @@ class Database:
             self.update_database()
             self.database.commit()
         
-        
     def update_database(self):
         print("Updating database with new data...")
         # Selic meta (Série 432)
-        data = self.fetcher.sgs_api(432, "01/01/2026", "13/12/2026")
-        lines = list(data[["data", "valor"]].itertuples(index=False, name=None))
-        self.cursor.executemany("INSERT OR IGNORE INTO selic_meta (data, valor) VALUES (?, ?)", lines)
-        
-        
+        data = self.fetcher.sgs_api(432)
+        if not data.empty:
+            lines = list(data[["data", "valor"]].itertuples(index=False, name=None))
+            self.cursor.executemany("INSERT OR IGNORE INTO selic_meta (data, valor) VALUES (?, ?)", lines)
+            print(f"selic_meta: {self.cursor.rowcount} linhas novas")
+            
+        else:
+            print("No new data for selic_meta.")
+
         # Olinda PTAX: dólar
         data = self.fetcher.olinda_ptax_api()
-        lines = list(data[["cotacaoCompra", "cotacaoVenda", "dataHoraCotacao"]].itertuples(index=False, name=None))
-        self.cursor.executemany("INSERT OR IGNORE INTO dolar_ptax (cotacao_compra, cotacao_venda, data_hora_cotacao) VALUES (?, ?, ?)", lines)
+        if not data.empty:
+            lines = list(data[["cotacaoCompra", "cotacaoVenda", "dataHoraCotacao"]].itertuples(index=False, name=None))
+            self.cursor.executemany("INSERT OR IGNORE INTO dolar_ptax (cotacao_compra, cotacao_venda, data_hora_cotacao) VALUES (?, ?, ?)", lines)
+            print(f"dolar_ptax: {self.cursor.rowcount} linhas novas")
         
+        else:
+            print("No new data for dolar_ptax.")
+
         # Olinda Focus: expectativa anual da Selic
         data = self.fetcher.olinda_focus_selic_api()
-        lines = list(data[["Data", "DataReferencia", "Mediana"]].itertuples(index=False, name=None))
-        self.cursor.executemany("INSERT OR IGNORE INTO focus_selic (data, data_referencia, mediana) VALUES (?, ?, ?)", lines)
+        if not data.empty:
+            lines = list(data[["Data", "DataReferencia", "Mediana"]].itertuples(index=False, name=None))
+            self.cursor.executemany("INSERT OR IGNORE INTO focus_selic (data, data_referencia, mediana) VALUES (?, ?, ?)", lines)
+            print(f"focus_selic: {self.cursor.rowcount} linhas novas")
+            
+        else:
+            print("No new data for focus_selic.")
         
-
     def create_tables_bcb(self):
         sql = """
         CREATE TABLE IF NOT EXISTS selic_meta (
